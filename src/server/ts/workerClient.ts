@@ -8,7 +8,9 @@ interface PendingCall {
   reject: (reason: Error) => void;
 }
 
-const CALL_TIMEOUT_MS = 30_000;
+// worker の OOM 終了は exit イベントで検出するため、これは応答しなくなった場合の保険。
+// 大きな monorepo では Program 構築だけで 30 秒近くかかるので、短くすると正常な処理まで打ち切ってしまう
+const CALL_TIMEOUT_MS = 120_000;
 
 // CLI の --max-old-space-size ではなく resourceLimits で指定するのは、
 // メモリを食うのは TS worker だけでメインスレッドの上限を上げる必要がないため

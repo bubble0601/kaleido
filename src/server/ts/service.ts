@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { getHeapStatistics } from 'node:v8';
 
 import type tsTypes from 'typescript';
 
@@ -12,6 +13,15 @@ const PROJECT_IDLE_DISPOSE_MS = 10 * 60 * 1000;
 const MAX_PROJECTS = 3;
 /** Project ごとに保持する extraRoot / overlay の数 */
 const MAX_TRACKED_FILES = 32;
+/** 新しい Project を作る前に既存 Project を全て破棄するヒープ使用率。構築中の一時確保で上限に届かないよう余裕を残す */
+const HEAP_PRESSURE_RATIO = 0.5;
+
+// used_heap_size は未回収のゴミを含み Project 単位の使用量も測れないため、
+// 古いものから 1 つずつ破棄して閾値を下回るまで待つ方式は取れない。圧迫時は全破棄する
+function isHeapPressured(): boolean {
+  const { used_heap_size, heap_size_limit } = getHeapStatistics();
+  return used_heap_size > heap_size_limit * HEAP_PRESSURE_RATIO;
+}
 
 /** path が絶対パスの Location (repo 相対変換前) */
 type AbsoluteLocation = Omit<DefinitionLocation, 'path'> & { path: string };
@@ -67,6 +77,7 @@ export class TsService {
       // Map の挿入順を LRU 順として使うため末尾へ移動する
       this.projects.delete(configPath);
     } else {
+      if (isHeapPressured()) this.disposeAllProjects();
       project = new Project(this.ts, configPath, this.documentRegistry);
     }
     this.projects.set(configPath, project);
@@ -141,19 +152,20 @@ export class TsService {
     return result;
   }
 
-  /** diff 取得後にバックグラウンドで Program を構築しておく (初回 hover の体感改善) */
+  /**
+   * diff 取得後にバックグラウンドで先頭ファイルの Program を構築しておく (初回 hover の体感改善)。
+   * 複数 Project を構築しないのは、大きな monorepo では 1 Project に数十秒かかり、
+   * その間 worker が塞がって hover / diagnostics がタイムアウトするため
+   */
   warmup(repoRelPaths: string[]): void {
     setImmediate(() => {
-      const warmed = new Set<Project>();
       for (const path of repoRelPaths) {
-        if (warmed.size >= MAX_PROJECTS) break;
         try {
           if (!this.isSupportedFile(path)) continue;
-          const absPath = this.toAbsPath(path);
-          const project = this.getProjectFor(absPath);
+          const project = this.getProjectFor(this.toAbsPath(path));
           if (!project) continue;
           project.ensureProgram();
-          warmed.add(project);
+          return;
         } catch {
           // warm-up は best effort
         }
@@ -181,6 +193,11 @@ export class TsService {
         this.projects.delete(key);
       }
     }
+  }
+
+  private disposeAllProjects(): void {
+    for (const project of this.projects.values()) project.dispose();
+    this.projects.clear();
   }
 
   private disposeOverflowProjects(): void {
