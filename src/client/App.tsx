@@ -616,7 +616,18 @@ export function App() {
         <main className="flex min-w-0 flex-1 flex-col">
           {selectedFile && (
             <div className="flex h-8 shrink-0 items-center gap-2 border-b border-neutral-200 bg-neutral-50 px-3 text-xs dark:border-neutral-800 dark:bg-neutral-900/60">
-              <span className="truncate font-mono text-neutral-600 dark:text-neutral-300" title={selectedFile.path}>
+              {selectedFile.oldPath && (
+                <>
+                  {/* 幅が足りないときは変更後のパスを優先して残す */}
+                  <span className="min-w-0 shrink-[3] truncate font-mono text-neutral-400 dark:text-neutral-500" title={selectedFile.oldPath}>
+                    {selectedFile.oldPath}
+                  </span>
+                  <span className="shrink-0 text-neutral-400 dark:text-neutral-500" aria-label="renamed to">
+                    →
+                  </span>
+                </>
+              )}
+              <span className="min-w-0 truncate font-mono text-neutral-600 dark:text-neutral-300" title={selectedFile.path}>
                 {selectedFile.path}
               </span>
               <CopyPathButton path={selectedFile.path} rootDir={meta.data?.rootDir ?? null} />
