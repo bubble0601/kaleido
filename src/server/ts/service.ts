@@ -9,6 +9,7 @@ import type { DefinitionLocation, Diagnostic, HoverResponse } from '../../shared
 type Ts = typeof tsTypes;
 
 const PROJECT_IDLE_DISPOSE_MS = 10 * 60 * 1000;
+const IDLE_CHECK_INTERVAL_MS = 60 * 1000;
 /** 同時に保持する Project 数。monorepo では Project ごとに Program + TypeChecker を抱えるため上限を設ける */
 const MAX_PROJECTS = 3;
 /** Project ごとに保持する extraRoot / overlay の数 */
@@ -47,6 +48,8 @@ export class TsService {
     this.ts = loaded.ts;
     this.tsSource = loaded.source;
     this.documentRegistry = this.ts.createDocumentRegistry();
+    // 呼び出し時の判定だけだと、操作が止まった後に Project を抱えたままになる
+    setInterval(() => this.disposeIdleProjects(), IDLE_CHECK_INTERVAL_MS).unref();
   }
 
   get tsVersionInfo(): string {
