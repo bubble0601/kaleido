@@ -178,6 +178,9 @@ export function RangeSelector({ current, onChange }: RangeSelectorProps) {
       {isOpen && (
         <div className="absolute left-0 top-7 z-50 max-h-[70vh] w-96 max-w-[calc(100vw-5rem)] overflow-y-auto rounded border border-neutral-300 bg-white py-1 shadow-xl dark:border-neutral-700 dark:bg-neutral-900">
           <OptionGroup title="Quick" options={quickOptions} current={current} onSelect={select} />
+          {commitOptions.length > 0 && (
+            <OptionGroup title="Recent commits" options={commitOptions} current={current} onSelect={select} />
+          )}
           {pullOptions.length > 0 && (
             <OptionGroup title="Pull requests" options={pullOptions} current={current} onSelect={select} />
           )}
@@ -186,9 +189,6 @@ export function RangeSelector({ current, onChange }: RangeSelectorProps) {
           )}
           {branchOptions.length > 0 && (
             <OptionGroup title="Branches" options={branchOptions} current={current} onSelect={select} />
-          )}
-          {commitOptions.length > 0 && (
-            <OptionGroup title="Recent commits" options={commitOptions} current={current} onSelect={select} />
           )}
         </div>
       )}
