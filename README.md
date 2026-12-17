@@ -72,7 +72,7 @@ PR の表示には [GitHub CLI](https://cli.github.com/) (`gh`、ログイン済
 
 ![型情報のホバーと行コメント](docs/kaleido-demo-hover-comment.gif)
 
-### ファイル一覧の除外設定
+### 設定ファイル
 
 既定で `node_modules` / `.git` / `dist` / `.next` などを除外する。
 gitignore されたファイルは一覧に薄く表示し、gitignore されたディレクトリは開いたときに中身を読み込む。
@@ -82,12 +82,15 @@ gitignore されたファイルは一覧に薄く表示し、gitignore された
 {
   "exclude": ["docs/generated", "**/*.min.js"],
   "useDefaultExcludes": true,
-  "maxFiles": 200000
+  "maxFiles": 200000,
+  "maxRecentCommits": 200
 }
 ```
 
 `exclude` は gitignore 風のパターン (`/` を含まなければ任意階層のベース名にマッチ)。
-`useDefaultExcludes: false` で既定の除外リストを使わない。`maxFiles` は一覧の件数上限 (既定 100000)。変更は kaleido の再起動後に反映される。
+`useDefaultExcludes: false` で既定の除外リストを使わない。`maxFiles` は一覧の件数上限 (既定 100000)。
+`maxRecentCommits` は範囲セレクタに並べる Recent commits の件数 (既定 50)。環境変数 `KALEIDO_MAX_RECENT_COMMITS` でも指定でき、両方あれば環境変数を優先する。
+設定ファイルの変更は kaleido の再起動後に反映される。
 
 ## 開発
 

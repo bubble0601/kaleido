@@ -11,6 +11,7 @@
 
 ### Changed
 
+- 範囲セレクタの Recent commits を 20 件から 50 件に増やし、`.kaleido.json` の `maxRecentCommits` か環境変数 `KALEIDO_MAX_RECENT_COMMITS` で変えられるようにした
 - ファイル一覧の件数上限 (`maxFiles`) の既定値を 20000 から 100000 に上げ、ファイルが多いときの一覧の生成を速くした
 - Files タブの「すべて展開」をなくし、「すべて畳む」だけにした
 - 範囲セレクタで Recent commits を Pull requests より上に表示するようにした

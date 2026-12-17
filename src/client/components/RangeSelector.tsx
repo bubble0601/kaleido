@@ -93,7 +93,7 @@ export function RangeSelector({ current, onChange }: RangeSelectorProps) {
       range: { target: '.', base: branch, baseMode: 'merge-base' },
     }));
 
-  const commitOptions: RangeOption[] = (ranges.data?.recentCommits ?? []).slice(0, 20).map((c) => ({
+  const commitOptions: RangeOption[] = (ranges.data?.recentCommits ?? []).map((c) => ({
     label: `${c.shortSha} ${c.subject.slice(0, 50)}`,
     range: { target: c.sha, base: `${c.sha}^` },
     sinceRange: { target: '.', base: c.sha },

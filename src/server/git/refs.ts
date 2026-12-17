@@ -9,6 +9,7 @@ export class GitRefs {
   constructor(
     repoRoot: string,
     private pulls: GitPulls,
+    private maxRecentCommits: number,
   ) {
     this.git = simpleGit(repoRoot);
   }
@@ -44,7 +45,7 @@ export class GitRefs {
   }
 
   private async getRecentCommits(): Promise<RangesResponse['recentCommits']> {
-    const log = await this.git.log({ maxCount: 50 });
+    const log = await this.git.log({ maxCount: this.maxRecentCommits });
     return log.all.map((c) => ({
       sha: c.hash,
       shortSha: c.hash.slice(0, 7),

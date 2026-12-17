@@ -39,15 +39,16 @@ export function createAppContext(
 ): AppContext {
   const realRoot = realpathSync(rootDir);
   const repoId = computeRepoId(realRoot);
+  const config = loadViewerConfig(realRoot, options.excludes);
   const gitPulls = options.isGitRepo ? new GitPulls(realRoot) : null;
   return {
     rootDir: realRoot,
     repoId,
     isGitRepo: options.isGitRepo,
     initialRange,
-    config: loadViewerConfig(realRoot, options.excludes),
+    config,
     gitDiff: options.isGitRepo ? new GitDiff(realRoot) : null,
-    gitRefs: gitPulls ? new GitRefs(realRoot, gitPulls) : null,
+    gitRefs: gitPulls ? new GitRefs(realRoot, gitPulls, config.maxRecentCommits) : null,
     gitPulls,
     fileContent: new FileContent(realRoot, options.isGitRepo),
     tsService: new TsWorkerClient(realRoot),
