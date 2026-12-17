@@ -17,6 +17,12 @@ interface RangeOption {
   range: RangeSpec;
   /** PR は選択時に origin から fetch してから切り替える */
   pullNumber?: number;
+  /** 行の右端のボタンで選ぶ、そのコミットから working tree までの範囲 */
+  sinceRange?: RangeSpec;
+}
+
+function isSameRange(a: RangeSpec, b: RangeSpec): boolean {
+  return a.target === b.target && a.base === b.base && a.baseMode === b.baseMode;
 }
 
 function shortRef(ref: string): string {
@@ -90,6 +96,7 @@ export function RangeSelector({ current, onChange }: RangeSelectorProps) {
   const commitOptions: RangeOption[] = (ranges.data?.recentCommits ?? []).slice(0, 20).map((c) => ({
     label: `${c.shortSha} ${c.subject.slice(0, 50)}`,
     range: { target: c.sha, base: `${c.sha}^` },
+    sinceRange: { target: '.', base: c.sha },
   }));
 
   const toPullOption = (pr: PullRequestMeta): RangeOption => ({
@@ -224,6 +231,12 @@ function describePull(pr: PullRequestMeta): string {
   return `#${pr.number} ${draft}${pr.title} (${pr.author})`;
 }
 
+function optionColor(isActive: boolean): string {
+  return isActive
+    ? 'bg-neutral-200 text-neutral-900 dark:bg-neutral-700 dark:text-white'
+    : 'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800';
+}
+
 function OptionGroup({
   title,
   options,
@@ -240,27 +253,29 @@ function OptionGroup({
       <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
         {title}
       </div>
-      {options.map((option) => {
-        const isActive =
-          option.range.target === current.target &&
-          option.range.base === current.base &&
-          option.range.baseMode === current.baseMode;
-        return (
+      {options.map(({ sinceRange, ...option }) => (
+        <div key={option.label} className="flex items-stretch">
           <button
-            key={option.label}
             type="button"
-            className={`block w-full truncate px-3 py-1 text-left text-xs ${
-              isActive
-                ? 'bg-neutral-200 text-neutral-900 dark:bg-neutral-700 dark:text-white'
-                : 'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
-            }`}
+            className={`min-w-0 flex-1 truncate px-3 py-1 text-left text-xs ${optionColor(isSameRange(option.range, current))}`}
             title={option.label}
             onClick={() => onSelect(option)}
           >
             {option.label}
           </button>
-        );
-      })}
+          {sinceRange && (
+            <button
+              type="button"
+              className={`shrink-0 px-2 py-1 text-[11px] ${optionColor(isSameRange(sinceRange, current))}`}
+              title={`Compare with working tree (${describeShortRange(sinceRange)})`}
+              aria-label={`Compare ${option.label} with working tree`}
+              onClick={() => onSelect({ label: option.label, range: sinceRange })}
+            >
+              → working
+            </button>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

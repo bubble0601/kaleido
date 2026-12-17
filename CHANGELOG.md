@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- 範囲セレクタの Recent commits から、そのコミットと working tree の差分を開けるようにした
+
 ## 0.4.0 (2026-11-24)
 
 ### Added

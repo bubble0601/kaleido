@@ -29,6 +29,7 @@ kaleido working             # unstaged changes (index vs working tree)
 kaleido staged              # staged changes (HEAD vs index)
 kaleido <commit>            # そのコミットの diff (<commit>^ vs <commit>)
 kaleido <target> <base>     # 任意の比較 (base vs target)
+kaleido . <commit>          # そのコミットから working tree までの差分 (未コミットの変更も含む)
 kaleido pr 123              # GitHub の pull request (base ブランチとの merge-base vs PR head)
 kaleido https://github.com/owner/repo/pull/123   # PR の URL でも可
 
@@ -63,6 +64,7 @@ PR の表示には [GitHub CLI](https://cli.github.com/) (`gh`、ログイン済
 - **HTML プレビュー**: `/preview` から配信するので相対パスの CSS / JS / 画像も読め、スクリプトも動く
 - **型情報と診断**: hover / 型エラー / 定義ジャンプ / 参照検索と、プロジェクトの eslint による行マーカー
 - **レビュー** (git のみ): 比較範囲の切替、内容ハッシュで残るレビュー済みマーク、行/範囲コメント。状態はサーバー側にファイル保存されるのでブラウザを変えても消えない
+  - 範囲セレクタの Recent commits は、行を選ぶとそのコミット単体の diff、右端の `→ working` を選ぶとそのコミットから working tree までの差分になる
 - **Pull request** (GitHub のみ): 範囲セレクタに open な PR が並び、選ぶと最新の head を fetch して base ブランチとの merge-base 比較で開く。コメントは PR 単位で残る。セレクタの横から PR ページと github.dev を開ける
   - Changes の先頭の **Overview** で PR の本文と会話 (コメント・approve など) を読める。GitHub 上の行コメントはエディタ内の該当行に読み取り専用で表示され、ファイル一覧にも件数が出る
   - merge 済みの PR も開ける (GitHub が固定している base コミットとの merge-base で diff を出す)。セレクタには最近 merge された PR も並ぶ
