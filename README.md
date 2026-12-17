@@ -82,12 +82,12 @@ gitignore されたファイルは一覧に薄く表示し、gitignore された
 {
   "exclude": ["docs/generated", "**/*.min.js"],
   "useDefaultExcludes": true,
-  "maxFiles": 20000
+  "maxFiles": 200000
 }
 ```
 
 `exclude` は gitignore 風のパターン (`/` を含まなければ任意階層のベース名にマッチ)。
-`useDefaultExcludes: false` で既定の除外リストを使わない。`maxFiles` は一覧の件数上限。
+`useDefaultExcludes: false` で既定の除外リストを使わない。`maxFiles` は一覧の件数上限 (既定 100000)。変更は kaleido の再起動後に反映される。
 
 ## 開発
 

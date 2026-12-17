@@ -75,14 +75,23 @@ export function buildRepoFilesResponse(
   config: ViewerConfig,
 ): FilesResponse {
   const isExcludedSelf = createExcludeMatcher(config.exclude);
-  const isExcluded = (relPath: string) => {
-    const segments = relPath.split('/');
-    return segments.some((_, i) => isExcludedSelf(segments.slice(0, i + 1).join('/')));
+  const excludedDirs = new Map<string, boolean>();
+  const isInExcludedDir = (relPath: string): boolean => {
+    const slash = relPath.lastIndexOf('/');
+    if (slash === -1) return false;
+    const dir = relPath.slice(0, slash);
+    let result = excludedDirs.get(dir);
+    if (result === undefined) {
+      result = isExcludedSelf(dir) || isInExcludedDir(dir);
+      excludedDirs.set(dir, result);
+    }
+    return result;
   };
+  const isExcluded = (relPath: string) => isInExcludedDir(relPath) || isExcludedSelf(relPath);
   const ignoredPaths = listing.ignoredPaths.filter((path) => !isExcluded(path));
-  const paths = [...listing.paths, ...ignoredPaths]
-    .filter((path) => !isExcluded(path))
-    .sort((a, b) => a.localeCompare(b));
+  const paths = [...listing.paths.filter((path) => !isExcluded(path)), ...ignoredPaths].sort((a, b) =>
+    a.localeCompare(b),
+  );
   return {
     paths: paths.slice(0, config.maxFiles),
     ignoredPaths,

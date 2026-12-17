@@ -49,28 +49,28 @@ function buildTree<T extends FileTreeEntry>(
   sort: TreeSort,
 ): TreeNode<T>[] {
   const root: TreeDir<T> = { kind: 'dir', name: '', path: '', children: [], isLazy: false };
-  const ensureDir = (segments: string[]): TreeDir<T> => {
-    let dir = root;
-    for (let i = 0; i < segments.length; i++) {
-      const name = segments[i]!;
-      const path = segments.slice(0, i + 1).join('/');
-      let next = dir.children.find(
-        (n): n is TreeDir<T> => n.kind === 'dir' && n.name === name,
-      );
-      if (!next) {
-        next = { kind: 'dir', name, path, children: [], isLazy: false };
-        dir.children.push(next);
-      }
-      dir = next;
-    }
+  const dirs = new Map<string, TreeDir<T>>([['', root]]);
+  const ensureDir = (path: string): TreeDir<T> => {
+    const existing = dirs.get(path);
+    if (existing) return existing;
+    const slash = path.lastIndexOf('/');
+    const dir: TreeDir<T> = {
+      kind: 'dir',
+      name: path.slice(slash + 1),
+      path,
+      children: [],
+      isLazy: false,
+    };
+    dirs.set(path, dir);
+    ensureDir(path.slice(0, Math.max(slash, 0))).children.push(dir);
     return dir;
   };
-  for (const path of lazyDirs) ensureDir(path.split('/')).isLazy = true;
+  for (const path of lazyDirs) ensureDir(path).isLazy = true;
   for (const file of files) {
-    const segments = file.path.split('/');
-    ensureDir(segments.slice(0, -1)).children.push({
+    const slash = file.path.lastIndexOf('/');
+    ensureDir(file.path.slice(0, Math.max(slash, 0))).children.push({
       kind: 'file',
-      name: segments[segments.length - 1]!,
+      name: file.path.slice(slash + 1),
       file,
     });
   }

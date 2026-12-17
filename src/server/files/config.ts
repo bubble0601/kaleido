@@ -32,7 +32,7 @@ export const DEFAULT_EXCLUDES = [
   '.DS_Store',
 ];
 
-const DEFAULT_MAX_FILES = 20_000;
+const DEFAULT_MAX_FILES = 100_000;
 
 export interface ViewerConfig {
   /** 除外パターン (gitignore 風の簡易 glob) */

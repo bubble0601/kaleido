@@ -248,8 +248,9 @@ export function Sidebar({
             />
             {allFiles.data?.isTruncated && (
               <Placeholder>
-                Too many files — the list is truncated. Narrow it down with `exclude` in
-                .kaleido.json.
+                Too many files — only the first {allFiles.data.paths.length.toLocaleString()} are
+                listed. Raise `maxFiles` or add `exclude` patterns in .kaleido.json, then restart
+                kaleido.
               </Placeholder>
             )}
           </>
