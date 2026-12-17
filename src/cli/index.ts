@@ -6,6 +6,7 @@ import { startServer } from '../server/index.js';
 import { openReviewStore } from '../server/store/reviewStore.js';
 import { resolveViewerTarget } from './args.js';
 import { openInBrowser } from './browser.js';
+import packageJson from '../../package.json' with { type: 'json' };
 
 const program = new Command();
 
@@ -14,7 +15,7 @@ const collect = (value: string, previous: string[]): string[] => [...previous, v
 program
   .name('kaleido')
   .description('Monaco-based local web file viewer with TypeScript hover, diff and review tools')
-  .version('0.1.0');
+  .version(packageJson.version);
 
 program
   .command('serve', { isDefault: true })
