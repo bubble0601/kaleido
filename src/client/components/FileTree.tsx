@@ -117,8 +117,6 @@ function buildTree<T extends FileTreeEntry>(
 
 export interface TreeFolding {
   isDirOpen: (path: string) => boolean;
-  /** 既定値ではなく個別の操作で開かれているか */
-  isDirOpenExplicitly: (path: string) => boolean;
   setDirOpen: (path: string, isOpen: boolean) => void;
   /** 既定で開いた状態か。ボタンの向きの判定に使う */
   isExpandedByDefault: boolean;
@@ -160,7 +158,6 @@ export function useTreeFolding(
     (path: string) => overrides[path] ?? isExpandedByDefault,
     [overrides, isExpandedByDefault],
   );
-  const isDirOpenExplicitly = useCallback((path: string) => overrides[path] === true, [overrides]);
   const setDirOpen = useCallback(
     (path: string, isOpen: boolean) => setOverrides((prev) => ({ ...prev, [path]: isOpen })),
     [],
@@ -171,13 +168,11 @@ export function useTreeFolding(
   }, []);
   const expandAll = useCallback(() => {
     setIsExpandedByDefault(true);
-    // 個別に開いた gitignore ディレクトリは全展開の対象外なので、開いた記録だけ残す
-    setOverrides((prev) => Object.fromEntries(Object.entries(prev).filter(([, isOpen]) => isOpen)));
+    setOverrides({});
   }, []);
 
   return {
     isDirOpen,
-    isDirOpenExplicitly,
     setDirOpen,
     isExpandedByDefault,
     collapseAll,
@@ -310,8 +305,7 @@ function DirRow<T extends FileTreeEntry>({
   ctx: TreeContext<T>;
 }) {
   const { folding, viewedPaths, onToggleViewed } = ctx;
-  // 読み込みが連鎖しないよう、gitignore されたディレクトリは全展開では開かず個別に開いたときだけ開く
-  const isOpen = node.isLazy ? folding.isDirOpenExplicitly(node.path) : folding.isDirOpen(node.path);
+  const isOpen = folding.isDirOpen(node.path);
   const files = useMemo(() => collectFiles(node), [node]);
   const viewedCount = files.filter((file) => viewedPaths?.has(file.path)).length;
   const isAllViewed = files.length > 0 && viewedCount === files.length;

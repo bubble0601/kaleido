@@ -134,7 +134,7 @@ export function Sidebar({
   // gitignore されたディレクトリは中身を後から読み込み、配下も含めて薄く表示する
   const ignoredDirEntries = useIgnoredDirEntries(
     allFiles.data?.ignoredDirs ?? NO_DIRS,
-    filesFolding.isDirOpenExplicitly,
+    filesFolding.isDirOpen,
   );
   const fileEntries = useMemo<FileTreeEntry[]>(() => {
     const ignoredPaths = new Set(allFiles.data?.ignoredPaths);
@@ -160,7 +160,8 @@ export function Sidebar({
         )}
         <div className="flex-1" />
         {tab === 'docs' && <DocsSortButton sort={docsSort} onChange={setDocsSort} />}
-        <FoldAllButton folding={folding} />
+        {/* Files は件数が多く、全展開すると描画が固まるので畳む操作だけにする */}
+        <FoldAllButton folding={folding} canExpandAll={tab !== 'files'} />
       </div>
 
       {/* セレクタはツリーの外に置く (中に入れるとドロップダウンがクリップされる) */}
@@ -294,17 +295,23 @@ function DocsSortButton({
   );
 }
 
-function FoldAllButton({ folding }: { folding: TreeFolding }) {
-  const isExpanded = folding.isExpandedByDefault;
+function FoldAllButton({
+  folding,
+  canExpandAll,
+}: {
+  folding: TreeFolding;
+  canExpandAll: boolean;
+}) {
+  const shouldCollapse = !canExpandAll || folding.isExpandedByDefault;
   return (
     <button
       type="button"
       className="mr-1 rounded p-1 text-neutral-500 hover:bg-neutral-200 dark:text-neutral-400 dark:hover:bg-neutral-700"
-      title={isExpanded ? 'Collapse all folders' : 'Expand all folders'}
-      onClick={() => (isExpanded ? folding.collapseAll() : folding.expandAll())}
+      title={shouldCollapse ? 'Collapse all folders' : 'Expand all folders'}
+      onClick={() => (shouldCollapse ? folding.collapseAll() : folding.expandAll())}
     >
       <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        {isExpanded ? (
+        {shouldCollapse ? (
           <>
             <path d="M4 7l4-4 4 4" />
             <path d="M4 9l4 4 4-4" />
