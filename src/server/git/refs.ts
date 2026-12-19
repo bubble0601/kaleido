@@ -1,10 +1,7 @@
 import { simpleGit, type SimpleGit } from 'simple-git';
 
-import type { CommitsResponse, RangesResponse } from '../../shared/types.js';
+import { COMMITS_PAGE_SIZE, type CommitsResponse, type RangesResponse } from '../../shared/types.js';
 import type { GitPulls } from './pulls.js';
-
-/** 範囲セレクタの Recent commits を一度に読み込む件数 */
-const COMMITS_PAGE_SIZE = 50;
 
 export class GitRefs {
   private git: SimpleGit;

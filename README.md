@@ -64,7 +64,7 @@ PR の表示には [GitHub CLI](https://cli.github.com/) (`gh`、ログイン済
 - **HTML プレビュー**: `/preview` から配信するので相対パスの CSS / JS / 画像も読め、スクリプトも動く
 - **型情報と診断**: hover / 型エラー / 定義ジャンプ / 参照検索と、プロジェクトの eslint による行マーカー
 - **レビュー** (git のみ): 比較範囲の切替、内容ハッシュで残るレビュー済みマーク、行/範囲コメント。状態はサーバー側にファイル保存されるのでブラウザを変えても消えない
-  - 範囲セレクタの Recent commits は直近 50 件を並べ、末尾の `Show more` で続きを読み込める。行を選ぶとそのコミット単体の diff、右端の `→ working` を選ぶとそのコミットから working tree までの差分になる
+  - 範囲セレクタの Recent commits は直近 20 件を並べ、末尾の `Show more` で続きを読み込める (PR とブランチも 10 件ずつ)。行を選ぶとそのコミット単体の diff、右端の `→ working` を選ぶとそのコミットから working tree までの差分になる
 - **Pull request** (GitHub のみ): 範囲セレクタに open な PR が並び、選ぶと最新の head を fetch して base ブランチとの merge-base 比較で開く。コメントは PR 単位で残る。セレクタの横から PR ページと github.dev を開ける
   - Changes の先頭の **Overview** で PR の本文と会話 (コメント・approve など) を読める。GitHub 上の行コメントはエディタ内の該当行に読み取り専用で表示され、ファイル一覧にも件数が出る
   - merge 済みの PR も開ける (GitHub が固定している base コミットとの merge-base で diff を出す)。セレクタには最近 merge された PR も並ぶ

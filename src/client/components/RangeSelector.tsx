@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import {
+  COMMITS_PAGE_SIZE,
   describeRange,
   isSameRange,
   pullNumberOfRef,
@@ -12,6 +13,9 @@ import {
 import { useRanges, useRecentCommits } from '../hooks/queries';
 import { api } from '../services/api';
 import { ChevronDownIcon } from './ChevronDownIcon';
+
+/** PR・ブランチを Show more で見せる件数 */
+const LIST_PAGE_SIZE = 10;
 
 interface RangeOption {
   label: string;
@@ -84,12 +88,10 @@ export function RangeSelector({ current, onChange }: RangeSelectorProps) {
     { label: 'Last commit (HEAD^ → HEAD)', range: { target: 'HEAD', base: 'HEAD^' } },
   ];
 
-  const branchOptions: RangeOption[] = (ranges.data?.branches ?? [])
-    .slice(0, 20)
-    .map((branch) => ({
-      label: `${branch} …working tree (merge-base)`,
-      range: { target: '.', base: branch, baseMode: 'merge-base' },
-    }));
+  const branchOptions: RangeOption[] = (ranges.data?.branches ?? []).map((branch) => ({
+    label: `${branch} …working tree (merge-base)`,
+    range: { target: '.', base: branch, baseMode: 'merge-base' },
+  }));
 
   const commits = recentCommits.data?.pages.flatMap((page) => page.commits) ?? [];
   const commitOptions: RangeOption[] = commits.map((c) => ({
@@ -190,28 +192,22 @@ export function RangeSelector({ current, onChange }: RangeSelectorProps) {
               options={commitOptions}
               current={current}
               onSelect={select}
-              footer={
-                recentCommits.hasNextPage && (
-                  <button
-                    type="button"
-                    className="block w-full px-3 py-1 text-left text-xs text-neutral-500 hover:bg-neutral-100 disabled:hover:bg-transparent dark:text-neutral-400 dark:hover:bg-neutral-800"
-                    disabled={recentCommits.isFetchingNextPage}
-                    onClick={() => void recentCommits.fetchNextPage()}
-                  >
-                    {recentCommits.isFetchingNextPage ? 'Loading…' : 'Show more'}
-                  </button>
-                )
-              }
+              pageSize={COMMITS_PAGE_SIZE}
+              loadMore={{
+                hasMore: recentCommits.hasNextPage,
+                isLoading: recentCommits.isFetchingNextPage,
+                load: () => void recentCommits.fetchNextPage(),
+              }}
             />
           )}
           {pullOptions.length > 0 && (
-            <OptionGroup title="Pull requests" options={pullOptions} current={current} onSelect={select} />
+            <OptionGroup title="Pull requests" options={pullOptions} current={current} onSelect={select} pageSize={LIST_PAGE_SIZE} />
           )}
           {mergedPullOptions.length > 0 && (
-            <OptionGroup title="Merged pull requests" options={mergedPullOptions} current={current} onSelect={select} />
+            <OptionGroup title="Merged pull requests" options={mergedPullOptions} current={current} onSelect={select} pageSize={LIST_PAGE_SIZE} />
           )}
           {branchOptions.length > 0 && (
-            <OptionGroup title="Branches" options={branchOptions} current={current} onSelect={select} />
+            <OptionGroup title="Branches" options={branchOptions} current={current} onSelect={select} pageSize={LIST_PAGE_SIZE} />
           )}
         </div>
       )}
@@ -258,20 +254,41 @@ function OptionGroup({
   options,
   current,
   onSelect,
-  footer,
+  pageSize,
+  loadMore,
 }: {
   title: string;
   options: RangeOption[];
   current: RangeSpec;
   onSelect: (option: RangeOption) => void;
-  footer?: React.ReactNode;
+  /** 指定すると、この件数ずつ Show more で見せる */
+  pageSize?: number;
+  /** 手元の options を見せきったら、サーバーから続きを読む */
+  loadMore?: { hasMore: boolean; isLoading: boolean; load: () => void };
 }) {
+  // 選択中の項目が後ろの方にあっても、開いたときに見えるようにする
+  const [visibleCount, setVisibleCount] = useState(() => {
+    if (pageSize === undefined) return Infinity;
+    const activeIndex = options.findIndex(
+      (option) =>
+        isSameRange(option.range, current) ||
+        (option.sinceRange !== undefined && isSameRange(option.sinceRange, current)),
+    );
+    return Math.ceil((activeIndex + 1) / pageSize) * pageSize || pageSize;
+  });
+  const hasHidden = visibleCount < options.length;
+  const canLoadMore = !hasHidden && loadMore?.hasMore === true;
+  const showMore = () => {
+    if (pageSize === undefined) return;
+    setVisibleCount((count) => count + pageSize);
+    if (canLoadMore) loadMore.load();
+  };
   return (
     <div className="py-1">
       <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
         {title}
       </div>
-      {options.map(({ sinceRange, ...option }) => (
+      {options.slice(0, visibleCount).map(({ sinceRange, ...option }) => (
         <div key={option.label} className="flex items-stretch">
           <button
             type="button"
@@ -294,7 +311,16 @@ function OptionGroup({
           )}
         </div>
       ))}
-      {footer}
+      {(hasHidden || canLoadMore || loadMore?.isLoading) && (
+        <button
+          type="button"
+          className="block w-full px-3 py-1 text-left text-xs text-neutral-500 hover:bg-neutral-100 disabled:hover:bg-transparent dark:text-neutral-400 dark:hover:bg-neutral-800"
+          disabled={loadMore?.isLoading}
+          onClick={showMore}
+        >
+          {loadMore?.isLoading ? 'Loading…' : 'Show more'}
+        </button>
+      )}
     </div>
   );
 }

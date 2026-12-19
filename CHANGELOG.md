@@ -4,7 +4,7 @@
 
 ### Changed
 
-- 範囲セレクタの Recent commits の末尾に `Show more` を置き、続きを 50 件ずつ読み込めるようにした。あわせて件数の設定 (`maxRecentCommits` / `KALEIDO_MAX_RECENT_COMMITS`) をなくした
+- 範囲セレクタの各一覧の末尾に `Show more` を置き、Recent commits は 20 件ずつ、Pull requests・Merged pull requests・Branches は 10 件ずつ見せるようにした。merge 済み PR は直近 50 件まで並ぶ。あわせて件数の設定 (`maxRecentCommits` / `KALEIDO_MAX_RECENT_COMMITS`) をなくした
 - diff の表示モード (side-by-side / inline / File) を記憶し、次に開いたときも同じモードで表示するようにした
 - Markdown などのプレビューの見せ方 (ソース / 分割 / プレビュー) を、差分を見るときと読むときで分けて記憶するようにした。これまではファイルを切り替えるたびに既定に戻っていた
 

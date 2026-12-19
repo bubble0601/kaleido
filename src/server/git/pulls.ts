@@ -247,8 +247,9 @@ export class GitPulls {
     if (this.isGhMissing) return [];
     try {
       const [open, merged] = await Promise.all([
-        this.listByState('open', 30),
-        this.listByState('merged', 10),
+        // 範囲セレクタは Show more で少しずつ見せるので、多めに取っておく
+        this.listByState('open', 100),
+        this.listByState('merged', 50),
       ]);
       return [...open, ...merged];
     } catch (error) {

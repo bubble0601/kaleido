@@ -133,6 +133,9 @@ export interface RecentCommit {
   date: string;
 }
 
+/** 範囲セレクタの Recent commits を一度に読み込む件数 */
+export const COMMITS_PAGE_SIZE = 20;
+
 /** 範囲セレクタの Recent commits の 1 ページ分 */
 export interface CommitsResponse {
   commits: RecentCommit[];
