@@ -44,7 +44,7 @@ import { SYSTEM_DARK_QUERY, useUiStore, type PreviewMode, type SidebarTab } from
 import { setFileOpenHandler } from './monaco/navigation';
 
 type ICodeEditor = import('monaco-editor/editor/editor.api.js').editor.ICodeEditor;
-import { getInitialUrlPath, getInitialUrlRange, getInitialUrlTab, syncUrl } from './utils/urlState';
+import { initialUrlState, readUrlState, syncUrl } from './utils/urlState';
 
 const PREVIEW_MODES: { mode: PreviewMode; label: string; icon: React.ReactNode }[] = [
   {
@@ -131,7 +131,7 @@ export function App() {
 
   useEffect(() => {
     if (meta.data && !range) {
-      setRange(getInitialUrlRange() ?? meta.data.initialRange);
+      setRange(initialUrlState.range ?? meta.data.initialRange);
     }
   }, [meta.data, range, setRange]);
 
@@ -143,16 +143,37 @@ export function App() {
   const sidebarTab: SidebarTab =
     !isGitRepo && storedSidebarTab === 'changes' ? 'files' : storedSidebarTab;
 
-  // リロード時に開いていたタブへ戻す。プレビューの既定も揃うよう openedFrom も復元する
+  // URL に残っていたタブへ戻す。プレビューの既定も揃うよう openedFrom も復元する
+  const restoreUrlTab = useCallback(
+    (tab: string | null) => {
+      if (tab !== 'changes' && tab !== 'files' && tab !== 'docs') return;
+      setStoredSidebarTab(tab);
+      setOpenedFrom(tab);
+    },
+    [setStoredSidebarTab, setOpenedFrom],
+  );
   const hasRestoredUrlTabRef = useRef(false);
   useEffect(() => {
     if (hasRestoredUrlTabRef.current) return;
     hasRestoredUrlTabRef.current = true;
-    const tab = getInitialUrlTab();
-    if (tab !== 'changes' && tab !== 'files' && tab !== 'docs') return;
-    setStoredSidebarTab(tab);
-    setOpenedFrom(tab);
-  }, [setStoredSidebarTab, setOpenedFrom]);
+    restoreUrlTab(initialUrlState.tab);
+  }, [restoreUrlTab]);
+
+  /** diff を取得し終えたら開く、URL から復元したファイル */
+  const pendingUrlPathRef = useRef(initialUrlState.path);
+
+  // ブラウザバック・フォワードで、移った先の URL の範囲・ファイル・タブに戻す
+  useEffect(() => {
+    const onPopState = () => {
+      const state = readUrlState();
+      if (!state.range) return;
+      pendingUrlPathRef.current = state.path;
+      setRange(state.range);
+      restoreUrlTab(state.tab);
+    };
+    addEventListener('popstate', onPopState);
+    return () => removeEventListener('popstate', onPopState);
+  }, [setRange, restoreUrlTab]);
 
   const diff = useDiff(range);
   const files = useMemo(() => diff.data?.files ?? [], [diff.data]);
@@ -198,20 +219,17 @@ export function App() {
     return files.find((f) => f.path === selectedPath) ?? null;
   }, [files, selectedPath, browsePath]);
 
-  // 初期選択 (初回は URL の path を優先) とファイル消滅時のフォールバック。
+  // 初期選択 (URL から復元するファイルがあれば優先) とファイル消滅時のフォールバック。
   // PR を開いたときは、ファイルより先に概要 (本文・会話) を見せる
-  const hasRestoredUrlPathRef = useRef(false);
   useEffect(() => {
     // diff の取得を待たないと、比較対象内のファイルまで browse 扱いになる
     if (!diff.isSuccess) return;
     if (browsePath || selectedFile || isPullOverviewOpen) return;
-    if (!hasRestoredUrlPathRef.current) {
-      hasRestoredUrlPathRef.current = true;
-      const urlPath = getInitialUrlPath();
-      if (urlPath) {
-        openFile(urlPath);
-        return;
-      }
+    const urlPath = pendingUrlPathRef.current;
+    pendingUrlPathRef.current = null;
+    if (urlPath) {
+      openFile(urlPath);
+      return;
     }
     if (pullNumber !== null) {
       openPullOverview();
@@ -239,7 +257,7 @@ export function App() {
     return () => setFileOpenHandler(null);
   }, [openFile, setPendingReveal]);
 
-  // 範囲・表示中ファイル・サイドバーの表示内容を URL に反映 (リロード・共有用)
+  // 範囲・表示中ファイル・サイドバーの表示内容を URL に反映 (リロード・共有・ブラウザバック用)
   useEffect(() => {
     syncUrl(range, browsePath ?? selectedPath, sidebarTab);
   }, [range, selectedPath, browsePath, sidebarTab]);

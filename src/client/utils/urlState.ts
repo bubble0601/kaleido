@@ -1,33 +1,44 @@
-import type { RangeSpec } from '../../shared/types';
+import { isSameRange, type RangeSpec } from '../../shared/types';
 
-// syncUrl の replaceState で書き換わる前に、ロード時点のクエリを確定させておく
-const initialParams = new URLSearchParams(location.search);
+/** URL クエリに載せている表示状態 (リロード・共有・ブラウザバック用) */
+export interface UrlState {
+  range: RangeSpec | null;
+  path: string | null;
+  /** 値の妥当性は呼び出し側で判定する (store への依存を作らないため) */
+  tab: string | null;
+}
 
-/** ページロード時の URL クエリから復元した比較範囲 (リロード・共有用) */
-export function getInitialUrlRange(): RangeSpec | null {
-  const target = initialParams.get('target');
-  const base = initialParams.get('base');
-  if (!target || !base) return null;
+function parseUrlState(search: string): UrlState {
+  const params = new URLSearchParams(search);
+  const target = params.get('target');
+  const base = params.get('base');
   return {
-    target,
-    base,
-    baseMode: initialParams.get('baseMode') === 'merge-base' ? 'merge-base' : undefined,
+    range:
+      target && base
+        ? {
+            target,
+            base,
+            baseMode: params.get('baseMode') === 'merge-base' ? 'merge-base' : undefined,
+          }
+        : null,
+    path: params.get('path'),
+    tab: params.get('tab'),
   };
 }
 
-/** ページロード時の URL クエリから復元した選択ファイル */
-export function getInitialUrlPath(): string | null {
-  return initialParams.get('path');
+// syncUrl の replaceState で書き換わる前に、ロード時点のクエリを確定させておく
+export const initialUrlState = parseUrlState(location.search);
+
+/** 戻る・進むで移った先の URL から読む */
+export function readUrlState(): UrlState {
+  return parseUrlState(location.search);
 }
 
 /**
- * ページロード時の URL クエリから復元したサイドバーの表示内容。
- * 値の妥当性は呼び出し側で判定する (store への依存を作らないため)
+ * 表示状態を URL に反映する。比較範囲が変わったときだけ履歴を積み、
+ * ファイルやタブの切り替えは今の履歴を書き換える
+ * (j / k のファイル移動まで積むと、戻るで前の範囲に戻れなくなるため)
  */
-export function getInitialUrlTab(): string | null {
-  return initialParams.get('tab');
-}
-
 export function syncUrl(range: RangeSpec | null, path: string | null, tab: string): void {
   if (!range) return;
   const params = new URLSearchParams();
@@ -37,7 +48,12 @@ export function syncUrl(range: RangeSpec | null, path: string | null, tab: strin
   if (path) params.set('path', path);
   params.set('tab', tab);
   const next = `${location.pathname}?${params}`;
-  if (next !== `${location.pathname}${location.search}`) {
+  if (next === `${location.pathname}${location.search}`) return;
+  // 範囲の無い URL (クエリなしで開いた直後) から積むと、戻った先で何も表示できない
+  const currentRange = readUrlState().range;
+  if (currentRange && !isSameRange(currentRange, range)) {
+    history.pushState(null, '', next);
+  } else {
     history.replaceState(null, '', next);
   }
 }

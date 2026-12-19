@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import {
   describeRange,
+  isSameRange,
   pullNumberOfRef,
   pullRange,
   pullRequestLinks,
@@ -19,10 +20,6 @@ interface RangeOption {
   pullNumber?: number;
   /** 行の右端のボタンで選ぶ、そのコミットから working tree までの範囲 */
   sinceRange?: RangeSpec;
-}
-
-function isSameRange(a: RangeSpec, b: RangeSpec): boolean {
-  return a.target === b.target && a.base === b.base && a.baseMode === b.baseMode;
 }
 
 function shortRef(ref: string): string {

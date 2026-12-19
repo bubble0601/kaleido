@@ -16,6 +16,10 @@ export interface RangeSpec {
   baseMode?: 'direct' | 'merge-base';
 }
 
+export function isSameRange(a: RangeSpec, b: RangeSpec): boolean {
+  return a.target === b.target && a.base === b.base && a.baseMode === b.baseMode;
+}
+
 /** 比較なしでファイルを閲覧するだけの擬似 range */
 export const BROWSE_RANGE: RangeSpec = { target: 'browse', base: 'browse' };
 
