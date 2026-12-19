@@ -17,6 +17,8 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export type SidebarTab = 'changes' | 'files' | 'docs';
 /** プレビュー可能なファイルの見せ方 */
 export type PreviewMode = 'source' | 'split' | 'preview';
+/** プレビューの見せ方を覚える単位: 差分を見ているか、ファイルを読んでいるか */
+export type PreviewContext = 'diff' | 'browse';
 /** Docs の並び順 */
 export type DocsSort = 'mtime' | 'name';
 /** ファイルパスをコピーするときの形式 */
@@ -27,6 +29,20 @@ const VIEW_MODE_STORAGE_KEY = 'kaleido-view-mode';
 function getInitialViewMode(): ViewMode {
   const saved = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
   return saved === 'inline' || saved === 'file' ? saved : 'split';
+}
+
+const PREVIEW_MODE_STORAGE_KEYS: Record<PreviewContext, string> = {
+  diff: 'kaleido-preview-mode-diff',
+  browse: 'kaleido-preview-mode-browse',
+};
+/** 差分ではソースと並べ、読むときはプレビューだけを既定にする */
+const DEFAULT_PREVIEW_MODES: Record<PreviewContext, PreviewMode> = { diff: 'split', browse: 'preview' };
+
+function getInitialPreviewMode(context: PreviewContext): PreviewMode {
+  const saved = localStorage.getItem(PREVIEW_MODE_STORAGE_KEYS[context]);
+  return saved === 'source' || saved === 'split' || saved === 'preview'
+    ? saved
+    : DEFAULT_PREVIEW_MODES[context];
 }
 
 const DOCS_SORT_STORAGE_KEY = 'kaleido-docs-sort';
@@ -86,8 +102,8 @@ interface UiState {
   sidebarTab: SidebarTab;
   /** 直近でファイルを開いた経路。プレビューの既定モードを決めるのに使う (タブ以外からなら null) */
   openedFrom: SidebarTab | null;
-  /** null のときは開いた経路に応じた既定を使う (ファイルを切り替えると null に戻る) */
-  previewMode: PreviewMode | null;
+  /** 文脈ごとに最後に選んだプレビューの見せ方 */
+  previewModes: Record<PreviewContext, PreviewMode>;
   /** Docs の並び順 (既定は更新日時の新しい順) */
   docsSort: DocsSort;
   /** Docs で基点にするディレクトリ (ルート相対。空文字はルート全体) */
@@ -106,7 +122,7 @@ interface UiState {
   setRange: (range: RangeSpec) => void;
   setSidebarTab: (tab: SidebarTab) => void;
   setOpenedFrom: (tab: SidebarTab | null) => void;
-  setPreviewMode: (mode: PreviewMode | null) => void;
+  setPreviewMode: (context: PreviewContext, mode: PreviewMode) => void;
   setDocsSort: (sort: DocsSort) => void;
   setDocsRoot: (root: string) => void;
   setCopyPathMode: (mode: CopyPathMode) => void;
@@ -135,7 +151,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   viewMode: getInitialViewMode(),
   sidebarTab: 'changes',
   openedFrom: null,
-  previewMode: null,
+  previewModes: { diff: getInitialPreviewMode('diff'), browse: getInitialPreviewMode('browse') },
   docsSort: getInitialDocsSort(),
   docsRoot: '',
   copyPathMode: getInitialCopyPathMode(),
@@ -156,7 +172,10 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ range, selectedPath: null, browsePath: null, isPullOverviewOpen: false }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   setOpenedFrom: (openedFrom) => set({ openedFrom }),
-  setPreviewMode: (previewMode) => set({ previewMode }),
+  setPreviewMode: (context, mode) => {
+    localStorage.setItem(PREVIEW_MODE_STORAGE_KEYS[context], mode);
+    set((state) => ({ previewModes: { ...state.previewModes, [context]: mode } }));
+  },
   setDocsSort: (docsSort) => {
     localStorage.setItem(DOCS_SORT_STORAGE_KEY, docsSort);
     set({ docsSort });

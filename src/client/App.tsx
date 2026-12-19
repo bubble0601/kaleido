@@ -40,7 +40,13 @@ import { getPreviewKind } from './utils/preview';
 import { isPreviewOnlyPath } from '../shared/documents';
 import { CopyPathButton } from './components/CopyPathButton';
 import { SettingsDialog } from './components/SettingsDialog';
-import { SYSTEM_DARK_QUERY, useUiStore, type PreviewMode, type SidebarTab } from './state/store';
+import {
+  SYSTEM_DARK_QUERY,
+  useUiStore,
+  type PreviewContext,
+  type PreviewMode,
+  type SidebarTab,
+} from './state/store';
 import { setFileOpenHandler } from './monaco/navigation';
 
 type ICodeEditor = import('monaco-editor/editor/editor.api.js').editor.ICodeEditor;
@@ -89,7 +95,7 @@ export function App() {
     selectedPath,
     browsePath,
     viewMode,
-    previewMode,
+    previewModes,
     openedFrom,
     theme,
     editorFontSize,
@@ -327,8 +333,8 @@ export function App() {
   const contents = useFileContent(contentRange, selectedFile);
   const isEditable = contents.data?.modified?.ref === 'working' && !contents.data.isTooLarge;
 
-  // Markdown などのプレビューの既定:
-  // Changes から開いたなら比較とプレビューを並べ、Files / Docs から開いたならプレビューのみ。
+  // Markdown などのプレビューの見せ方は、差分を見ているか読んでいるかで分けて覚える。
+  // Changes から開いたなら差分、Files / Docs から開いたなら読む側。
   // Quick Open や定義ジャンプなど経路が分からないときは、表示中の内容から決める。
   // HTML は working tree のファイルをサーバーから配信して見せるため、
   // 過去のコミットの内容を見ているときはプレビューを出さない (ソースと食い違うため)
@@ -349,17 +355,16 @@ export function App() {
     (fileKind === 'html' && !isEditable) || (isServedAsBlob && !rawRef) ? null : fileKind;
   /** ソースを持たないファイルはプレビューだけを見せる (SVG はテキストなので対象外) */
   const isPreviewOnly = previewKind !== null && !!selectedFile?.isBinary;
-  useEffect(() => setPreviewMode(null), [selectedPath, browsePath, setPreviewMode]);
-  const defaultPreviewMode: PreviewMode =
+  const previewContext: PreviewContext =
     openedFrom === 'changes'
-      ? 'split'
+      ? 'diff'
       : openedFrom !== null
-        ? 'preview'
+        ? 'browse'
         : effectiveViewMode === 'file'
-          ? 'preview'
-          : 'split';
+          ? 'browse'
+          : 'diff';
   const effectivePreviewMode: PreviewMode =
-    previewKind === null ? 'source' : isPreviewOnly ? 'preview' : (previewMode ?? defaultPreviewMode);
+    previewKind === null ? 'source' : isPreviewOnly ? 'preview' : previewModes[previewContext];
   const previewContent = liveContent ?? contents.data?.modified?.content ?? '';
   const saveFile = useCallback(async () => {
     const editor = editTargetRef.current;
@@ -682,7 +687,7 @@ export function App() {
                           ? 'bg-neutral-300 text-neutral-900 dark:bg-neutral-600 dark:text-white'
                           : 'bg-white text-neutral-500 hover:bg-neutral-100 dark:bg-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-700'
                       }`}
-                      onClick={() => setPreviewMode(mode)}
+                      onClick={() => setPreviewMode(previewContext, mode)}
                     >
                       {icon}
                     </button>
