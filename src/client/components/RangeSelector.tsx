@@ -105,8 +105,7 @@ export function RangeSelector({ current, onChange }: RangeSelectorProps) {
     range: pullRange(pr),
     pullNumber: pr.number,
   });
-  const pullOptions = pullRequests.filter((pr) => pr.state === 'OPEN').map(toPullOption);
-  const mergedPullOptions = pullRequests.filter((pr) => pr.state !== 'OPEN').map(toPullOption);
+  const pullOptions = pullRequests.map(toPullOption);
 
   const select = async (option: RangeOption) => {
     setIsOpen(false);
@@ -202,9 +201,6 @@ export function RangeSelector({ current, onChange }: RangeSelectorProps) {
           )}
           {pullOptions.length > 0 && (
             <OptionGroup title="Pull requests" options={pullOptions} current={current} onSelect={select} pageSize={LIST_PAGE_SIZE} />
-          )}
-          {mergedPullOptions.length > 0 && (
-            <OptionGroup title="Merged pull requests" options={mergedPullOptions} current={current} onSelect={select} pageSize={LIST_PAGE_SIZE} />
           )}
           {branchOptions.length > 0 && (
             <OptionGroup title="Branches" options={branchOptions} current={current} onSelect={select} pageSize={LIST_PAGE_SIZE} />

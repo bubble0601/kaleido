@@ -135,11 +135,24 @@ export function App() {
     return () => media.removeEventListener('change', syncSystemTheme);
   }, [syncSystemTheme]);
 
+  const hasInitializedRangeRef = useRef(false);
   useEffect(() => {
-    if (meta.data && !range) {
-      setRange(initialUrlState.range ?? meta.data.initialRange);
+    if (!meta.data || hasInitializedRangeRef.current) return;
+    hasInitializedRangeRef.current = true;
+    const fallback = initialUrlState.range ?? meta.data.initialRange;
+    if (initialUrlState.pullNumber === null) {
+      setRange(fallback);
+      return;
     }
-  }, [meta.data, range, setRange]);
+    // merge 済みの PR も開けるよう、範囲セレクタから選んだときと同じく origin から取り直す
+    api.fetchPull(initialUrlState.pullNumber).then(
+      ({ range: pullRange }) => setRange(pullRange),
+      (error: unknown) => {
+        console.error(`Failed to open PR #${initialUrlState.pullNumber}:`, error);
+        setRange(fallback);
+      },
+    );
+  }, [meta.data, setRange]);
 
   const isGitRepo = meta.data?.isGitRepo ?? false;
 

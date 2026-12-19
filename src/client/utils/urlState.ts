@@ -6,12 +6,15 @@ export interface UrlState {
   path: string | null;
   /** 値の妥当性は呼び出し側で判定する (store への依存を作らないため) */
   tab: string | null;
+  /** `?pr=<番号>` で PR を直接開くとき。range より優先する */
+  pullNumber: number | null;
 }
 
 function parseUrlState(search: string): UrlState {
   const params = new URLSearchParams(search);
   const target = params.get('target');
   const base = params.get('base');
+  const pullNumber = Number(params.get('pr'));
   return {
     range:
       target && base
@@ -23,6 +26,7 @@ function parseUrlState(search: string): UrlState {
         : null,
     path: params.get('path'),
     tab: params.get('tab'),
+    pullNumber: Number.isSafeInteger(pullNumber) && pullNumber > 0 ? pullNumber : null,
   };
 }
 

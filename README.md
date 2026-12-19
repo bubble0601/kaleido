@@ -42,6 +42,7 @@ kaleido comments [target] [base]   # 保存済みコメントを AI プロンプ
 PR の表示には [GitHub CLI](https://cli.github.com/) (`gh`、ログイン済み) が必要。`refs/pull/<N>/head` を `origin/pr/<N>` に fetch して開くので、fork からの PR も checkout なしで読める。
 
 表示中の状態は URL クエリ (`?target=&base=&path=&tab=`) に同期されるので、リロード・共有できる。
+PR は `?pr=123` を付けて開くこともできる (merge 済みの PR も可)。
 
 | オプション | 説明 |
 |---|---|
@@ -67,7 +68,7 @@ PR の表示には [GitHub CLI](https://cli.github.com/) (`gh`、ログイン済
   - 範囲セレクタの Recent commits は直近 20 件を並べ、末尾の `Show more` で続きを読み込める (PR とブランチも 10 件ずつ)。行を選ぶとそのコミット単体の diff、右端の `→ working` を選ぶとそのコミットから working tree までの差分になる
 - **Pull request** (GitHub のみ): 範囲セレクタに open な PR が並び、選ぶと最新の head を fetch して base ブランチとの merge-base 比較で開く。コメントは PR 単位で残る。セレクタの横から PR ページと github.dev を開ける
   - Changes の先頭の **Overview** で PR の本文と会話 (コメント・approve など) を読める。GitHub 上の行コメントはエディタ内の該当行に読み取り専用で表示され、ファイル一覧にも件数が出る
-  - merge 済みの PR も開ける (GitHub が固定している base コミットとの merge-base で diff を出す)。セレクタには最近 merge された PR も並ぶ
+  - merge 済みの PR も開ける (GitHub が固定している base コミットとの merge-base で diff を出す)。セレクタには並ばないので、`kaleido pr 123` か URL の `?pr=123` で開く
 - **設定**: 歯車から配色 (既定は OS 追従) と文字サイズ、ライセンス表記
 
 ![型情報のホバーと行コメント](docs/kaleido-demo-hover-comment.gif)

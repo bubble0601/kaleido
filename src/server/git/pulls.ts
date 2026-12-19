@@ -240,37 +240,28 @@ export class GitPulls {
   }
 
   /**
-   * open な PR (最大 30 件) と最近 merge された PR (最大 10 件)。
+   * open な PR (最大 100 件。範囲セレクタは Show more で少しずつ見せる)。
    * gh が使えない・GitHub リポジトリでない・オフラインなら空
    */
   async list(): Promise<PullRequestMeta[]> {
     if (this.isGhMissing) return [];
     try {
-      const [open, merged] = await Promise.all([
-        // 範囲セレクタは Show more で少しずつ見せるので、多めに取っておく
-        this.listByState('open', 100),
-        this.listByState('merged', 50),
+      const out = await this.gh([
+        'pr',
+        'list',
+        '--state',
+        'open',
+        '--limit',
+        '100',
+        '--json',
+        PR_JSON_FIELDS,
       ]);
-      return [...open, ...merged];
+      const prs: GhPullRequest[] = JSON.parse(out);
+      return prs.map(toMeta);
     } catch (error) {
       if (isEnoent(error)) this.isGhMissing = true;
       return [];
     }
-  }
-
-  private async listByState(state: 'open' | 'merged', limit: number): Promise<PullRequestMeta[]> {
-    const out = await this.gh([
-      'pr',
-      'list',
-      '--state',
-      state,
-      '--limit',
-      String(limit),
-      '--json',
-      PR_JSON_FIELDS,
-    ]);
-    const prs: GhPullRequest[] = JSON.parse(out);
-    return prs.map(toMeta);
   }
 
   async view(number: number): Promise<PullRequestMeta> {
