@@ -33,15 +33,12 @@ export const DEFAULT_EXCLUDES = [
 ];
 
 const DEFAULT_MAX_FILES = 100_000;
-const DEFAULT_MAX_RECENT_COMMITS = 50;
 
 export interface ViewerConfig {
   /** 除外パターン (gitignore 風の簡易 glob) */
   exclude: string[];
   /** ファイル一覧の件数上限 */
   maxFiles: number;
-  /** 範囲セレクタに並べる Recent commits の件数 */
-  maxRecentCommits: number;
 }
 
 interface ConfigFile {
@@ -49,12 +46,11 @@ interface ConfigFile {
   /** false にすると DEFAULT_EXCLUDES を使わない */
   useDefaultExcludes?: boolean;
   maxFiles?: number;
-  maxRecentCommits?: number;
 }
 
 /**
- * `<rootDir>/.kaleido.json`・環境変数・CLI 引数から設定を組み立てる。
- * 優先度: CLI --exclude (追加) / 環境変数 > 設定ファイル > 既定値
+ * `<rootDir>/.kaleido.json` と CLI 引数から除外設定を組み立てる。
+ * 優先度: CLI --exclude (追加) > 設定ファイル > 既定値
  */
 export function loadViewerConfig(rootDir: string, cliExcludes: string[] = []): ViewerConfig {
   const file = readConfigFile(rootDir);
@@ -66,16 +62,7 @@ export function loadViewerConfig(rootDir: string, cliExcludes: string[] = []): V
   ];
   const maxFiles =
     typeof file?.maxFiles === 'number' && file.maxFiles > 0 ? file.maxFiles : DEFAULT_MAX_FILES;
-  const maxRecentCommits =
-    toPositiveInteger(process.env.KALEIDO_MAX_RECENT_COMMITS) ??
-    toPositiveInteger(file?.maxRecentCommits) ??
-    DEFAULT_MAX_RECENT_COMMITS;
-  return { exclude: [...new Set(exclude)], maxFiles, maxRecentCommits };
-}
-
-function toPositiveInteger(value: string | number | undefined): number | undefined {
-  const number = Number(value);
-  return Number.isSafeInteger(number) && number > 0 ? number : undefined;
+  return { exclude: [...new Set(exclude)], maxFiles };
 }
 
 function readConfigFile(rootDir: string): ConfigFile | null {
@@ -88,7 +75,6 @@ function readConfigFile(rootDir: string): ConfigFile | null {
       useDefaultExcludes:
         typeof raw.useDefaultExcludes === 'boolean' ? raw.useDefaultExcludes : undefined,
       maxFiles: typeof raw.maxFiles === 'number' ? raw.maxFiles : undefined,
-      maxRecentCommits: typeof raw.maxRecentCommits === 'number' ? raw.maxRecentCommits : undefined,
     };
   } catch {
     // 未配置・壊れた JSON は既定値で動かす

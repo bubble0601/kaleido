@@ -1,7 +1,10 @@
 import { simpleGit, type SimpleGit } from 'simple-git';
 
-import type { RangesResponse } from '../../shared/types.js';
+import type { CommitsResponse, RangesResponse } from '../../shared/types.js';
 import type { GitPulls } from './pulls.js';
+
+/** 範囲セレクタの Recent commits を一度に読み込む件数 */
+const COMMITS_PAGE_SIZE = 50;
 
 export class GitRefs {
   private git: SimpleGit;
@@ -9,20 +12,18 @@ export class GitRefs {
   constructor(
     repoRoot: string,
     private pulls: GitPulls,
-    private maxRecentCommits: number,
   ) {
     this.git = simpleGit(repoRoot);
   }
 
   async getRanges(): Promise<RangesResponse> {
-    const [branches, log, defaultBranch, pullRequests, githubRepoUrl] = await Promise.all([
+    const [branches, defaultBranch, pullRequests, githubRepoUrl] = await Promise.all([
       this.getBranches(),
-      this.getRecentCommits(),
       this.getDefaultBranch(),
       this.pulls.list(),
       this.getGithubRepoUrl(),
     ]);
-    return { branches, recentCommits: log, defaultBranch, pullRequests, githubRepoUrl };
+    return { branches, defaultBranch, pullRequests, githubRepoUrl };
   }
 
   private async getGithubRepoUrl(): Promise<string | null> {
@@ -44,14 +45,18 @@ export class GitRefs {
     );
   }
 
-  private async getRecentCommits(): Promise<RangesResponse['recentCommits']> {
-    const log = await this.git.log({ maxCount: this.maxRecentCommits });
-    return log.all.map((c) => ({
-      sha: c.hash,
-      shortSha: c.hash.slice(0, 7),
-      subject: c.message,
-      date: c.date,
-    }));
+  async getRecentCommits(skip: number): Promise<CommitsResponse> {
+    // 1 件多く取って、続きがあるかを判定する
+    const log = await this.git.log({ maxCount: COMMITS_PAGE_SIZE + 1, '--skip': skip });
+    return {
+      commits: log.all.slice(0, COMMITS_PAGE_SIZE).map((c) => ({
+        sha: c.hash,
+        shortSha: c.hash.slice(0, 7),
+        subject: c.message,
+        date: c.date,
+      })),
+      hasMore: log.all.length > COMMITS_PAGE_SIZE,
+    };
   }
 
   private async getDefaultBranch(): Promise<string | null> {

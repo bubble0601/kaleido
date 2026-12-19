@@ -48,7 +48,7 @@ export function createAppContext(
     initialRange,
     config,
     gitDiff: options.isGitRepo ? new GitDiff(realRoot) : null,
-    gitRefs: gitPulls ? new GitRefs(realRoot, gitPulls, config.maxRecentCommits) : null,
+    gitRefs: gitPulls ? new GitRefs(realRoot, gitPulls) : null,
     gitPulls,
     fileContent: new FileContent(realRoot, options.isGitRepo),
     tsService: new TsWorkerClient(realRoot),

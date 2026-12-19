@@ -5,6 +5,7 @@ import { zValidator } from '@hono/zod-validator';
 
 import {
   rangeKey,
+  type CommitsResponse,
   type DiffResponse,
   type MetaResponse,
   type RangesResponse,
@@ -128,7 +129,6 @@ export function createApp(ctx: AppContext): Hono {
     if (!ctx.gitRefs) {
       const empty: RangesResponse = {
         branches: [],
-        recentCommits: [],
         defaultBranch: null,
         pullRequests: [],
         githubRepoUrl: null,
@@ -137,6 +137,19 @@ export function createApp(ctx: AppContext): Hono {
     }
     return c.json(await ctx.gitRefs.getRanges());
   });
+
+  // 範囲セレクタの Recent commits。続きは「Show more」で skip をずらして読む
+  app.get(
+    '/api/commits',
+    zValidator('query', z.object({ skip: z.coerce.number().int().min(0).default(0) })),
+    async (c) => {
+      if (!ctx.gitRefs) {
+        const empty: CommitsResponse = { commits: [], hasMore: false };
+        return c.json(empty);
+      }
+      return c.json(await ctx.gitRefs.getRecentCommits(c.req.valid('query').skip));
+    },
+  );
 
   // PR の本文・会話・行コメント (GitHub から都度取得)
   app.get('/api/pulls/:number', async (c) => {

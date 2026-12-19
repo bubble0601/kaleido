@@ -126,9 +126,21 @@ export interface PullRequestMeta {
   updatedAt: string;
 }
 
+export interface RecentCommit {
+  sha: string;
+  shortSha: string;
+  subject: string;
+  date: string;
+}
+
+/** 範囲セレクタの Recent commits の 1 ページ分 */
+export interface CommitsResponse {
+  commits: RecentCommit[];
+  hasMore: boolean;
+}
+
 export interface RangesResponse {
   branches: string[];
-  recentCommits: { sha: string; shortSha: string; subject: string; date: string }[];
   defaultBranch: string | null;
   /** open な PR (gh が使えない・GitHub でないリポジトリでは空) */
   pullRequests: PullRequestMeta[];

@@ -1,4 +1,4 @@
-import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import {
   isWorkingTreeRange,
@@ -20,6 +20,18 @@ export function useRanges(isEnabled = true) {
     queryKey: ['ranges'],
     queryFn: api.getRanges,
     enabled: isEnabled,
+    staleTime: 30_000,
+  });
+}
+
+/** 範囲セレクタの Recent commits。「Show more」で次のページを足す */
+export function useRecentCommits() {
+  return useInfiniteQuery({
+    queryKey: ['commits'],
+    queryFn: ({ pageParam }) => api.getCommits(pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, pages) =>
+      lastPage.hasMore ? pages.reduce((count, page) => count + page.commits.length, 0) : undefined,
     staleTime: 30_000,
   });
 }

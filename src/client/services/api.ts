@@ -1,5 +1,6 @@
 import type {
   Comment,
+  CommitsResponse,
   CommentCreateRequest,
   DiffFileMeta,
   DiffResponse,
@@ -45,6 +46,9 @@ export const api = {
   getMeta: () => request<MetaResponse>('/api/meta'),
 
   getRanges: () => request<RangesResponse>('/api/ranges'),
+
+  getCommits: (skip: number) =>
+    request<CommitsResponse>(`/api/commits?${new URLSearchParams({ skip: String(skip) })}`),
 
   fetchPull: (number: number) =>
     request<PullFetchResponse>(`/api/pulls/${number}/fetch`, { method: 'POST' }),

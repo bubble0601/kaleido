@@ -9,7 +9,7 @@ import {
   type PullRequestMeta,
   type RangeSpec,
 } from '../../shared/types';
-import { useRanges } from '../hooks/queries';
+import { useRanges, useRecentCommits } from '../hooks/queries';
 import { api } from '../services/api';
 import { ChevronDownIcon } from './ChevronDownIcon';
 
@@ -53,6 +53,7 @@ export function RangeSelector({ current, onChange }: RangeSelectorProps) {
   const [fetchingPull, setFetchingPull] = useState<number | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const ranges = useRanges();
+  const recentCommits = useRecentCommits();
   const containerRef = useRef<HTMLDivElement>(null);
 
   const pullRequests = ranges.data?.pullRequests ?? [];
@@ -90,7 +91,8 @@ export function RangeSelector({ current, onChange }: RangeSelectorProps) {
       range: { target: '.', base: branch, baseMode: 'merge-base' },
     }));
 
-  const commitOptions: RangeOption[] = (ranges.data?.recentCommits ?? []).map((c) => ({
+  const commits = recentCommits.data?.pages.flatMap((page) => page.commits) ?? [];
+  const commitOptions: RangeOption[] = commits.map((c) => ({
     label: `${c.shortSha} ${c.subject.slice(0, 50)}`,
     range: { target: c.sha, base: `${c.sha}^` },
     sinceRange: { target: '.', base: c.sha },
@@ -183,7 +185,24 @@ export function RangeSelector({ current, onChange }: RangeSelectorProps) {
         <div className="absolute left-0 top-7 z-50 max-h-[70vh] w-96 max-w-[calc(100vw-5rem)] overflow-y-auto rounded border border-neutral-300 bg-white py-1 shadow-xl dark:border-neutral-700 dark:bg-neutral-900">
           <OptionGroup title="Quick" options={quickOptions} current={current} onSelect={select} />
           {commitOptions.length > 0 && (
-            <OptionGroup title="Recent commits" options={commitOptions} current={current} onSelect={select} />
+            <OptionGroup
+              title="Recent commits"
+              options={commitOptions}
+              current={current}
+              onSelect={select}
+              footer={
+                recentCommits.hasNextPage && (
+                  <button
+                    type="button"
+                    className="block w-full px-3 py-1 text-left text-xs text-neutral-500 hover:bg-neutral-100 disabled:hover:bg-transparent dark:text-neutral-400 dark:hover:bg-neutral-800"
+                    disabled={recentCommits.isFetchingNextPage}
+                    onClick={() => void recentCommits.fetchNextPage()}
+                  >
+                    {recentCommits.isFetchingNextPage ? 'Loading…' : 'Show more'}
+                  </button>
+                )
+              }
+            />
           )}
           {pullOptions.length > 0 && (
             <OptionGroup title="Pull requests" options={pullOptions} current={current} onSelect={select} />
@@ -239,11 +258,13 @@ function OptionGroup({
   options,
   current,
   onSelect,
+  footer,
 }: {
   title: string;
   options: RangeOption[];
   current: RangeSpec;
   onSelect: (option: RangeOption) => void;
+  footer?: React.ReactNode;
 }) {
   return (
     <div className="py-1">
@@ -273,6 +294,7 @@ function OptionGroup({
           )}
         </div>
       ))}
+      {footer}
     </div>
   );
 }
