@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- diff の表示モード (side-by-side / inline / File) を記憶し、次に開いたときも同じモードで表示するようにした
+
 ### Fixed
 
 - 比較範囲を切り替えた後、ブラウザバックで前の範囲に戻れなかったのを直した

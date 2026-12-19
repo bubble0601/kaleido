@@ -22,6 +22,13 @@ export type DocsSort = 'mtime' | 'name';
 /** ファイルパスをコピーするときの形式 */
 export type CopyPathMode = 'name' | 'relative' | 'absolute';
 
+const VIEW_MODE_STORAGE_KEY = 'kaleido-view-mode';
+
+function getInitialViewMode(): ViewMode {
+  const saved = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+  return saved === 'inline' || saved === 'file' ? saved : 'split';
+}
+
 const DOCS_SORT_STORAGE_KEY = 'kaleido-docs-sort';
 
 function getInitialDocsSort(): DocsSort {
@@ -125,7 +132,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   browsePath: null,
   pendingReveal: null,
   isPullOverviewOpen: false,
-  viewMode: 'split',
+  viewMode: getInitialViewMode(),
   sidebarTab: 'changes',
   openedFrom: null,
   previewMode: null,
@@ -166,7 +173,10 @@ export const useUiStore = create<UiState>((set, get) => ({
   setPendingReveal: (pendingReveal) => set({ pendingReveal }),
   // ファイル選択も外す。URL に path が残らないので、リロード後も概要に戻る
   openPullOverview: () => set({ isPullOverviewOpen: true, selectedPath: null, browsePath: null }),
-  setViewMode: (viewMode) => set({ viewMode }),
+  setViewMode: (viewMode) => {
+    localStorage.setItem(VIEW_MODE_STORAGE_KEY, viewMode);
+    set({ viewMode });
+  },
   setEditorFontSize: (editorFontSize) => {
     localStorage.setItem(EDITOR_FONT_SIZE_STORAGE_KEY, String(editorFontSize));
     set({ editorFontSize });
