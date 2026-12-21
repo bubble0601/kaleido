@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      # npm の Trusted Publishing (OIDC) で、トークンを置かずに公開するため
+      id-token: write
+      # GitHub Release を作るため
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      # Trusted Publishing には npm 11.5.1 以上・Node 22.14 以上が要る
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          # 公開するビルドにキャッシュ由来のものを混ぜないため
+          package-manager-cache: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.8.1
+
+      - name: タグと package.json の version が一致するか確かめる
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::タグ $GITHUB_REF_NAME と package.json の $version が一致しません"
+            exit 1
+          fi
+
+      - name: CHANGELOG からリリースノートを取り出す
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '
+            index($0, "## " v " ") == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
+            echo "::error::CHANGELOG.md に ${GITHUB_REF_NAME#v} の節がありません"
+            exit 1
+          fi
+
+      - run: pnpm install --frozen-lockfile
+
+      # prepublishOnly で typecheck と build が走る
+      - run: npm publish
+
+      - name: GitHub Release を作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
