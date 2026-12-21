@@ -465,5 +465,8 @@ export function createApp(ctx: AppContext): Hono {
     },
   );
 
+  // 後段の SPA fallback に index.html を返させない。版の違うクライアントが JSON のつもりで読んで壊れるため
+  app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
+
   return app;
 }

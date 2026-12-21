@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { serve, type ServerType } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
+import type { Context } from 'hono';
 
 import type { RangeSpec } from '../shared/types.js';
 import { createApp } from './app.js';
@@ -52,8 +53,16 @@ export async function startServer(options: StartServerOptions): Promise<StartedS
   // 本番ビルドでは dist/client を配信する (dist/server/index.js から見て ../client)
   const clientDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'client');
   if (existsSync(join(clientDir, 'index.html'))) {
-    app.use('/*', serveStatic({ root: relativizeForServeStatic(clientDir) }));
-    app.get('*', serveStatic({ path: join(relativizeForServeStatic(clientDir), 'index.html') }));
+    // Cache-Control が無いと、ブラウザが Last-Modified から推測した期間だけ index.html を使い回し、
+    // 再ビルド後も古いバンドルを読み続ける。ファイル名にハッシュの付く assets は使い回してよい
+    const revalidateHtml = (path: string, c: Context) => {
+      if (path.endsWith('.html')) c.header('Cache-Control', 'no-cache');
+    };
+    app.use('/*', serveStatic({ root: relativizeForServeStatic(clientDir), onFound: revalidateHtml }));
+    app.get(
+      '*',
+      serveStatic({ path: join(relativizeForServeStatic(clientDir), 'index.html'), onFound: revalidateHtml }),
+    );
   }
 
   const port = await findAvailablePort(options.port, options.host);
