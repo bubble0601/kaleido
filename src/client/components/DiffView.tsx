@@ -157,6 +157,7 @@ export function DiffView({
   const [originalEditor, setOriginalEditor] = useState<ICodeEditor | null>(null);
   const [fileEditor, setFileEditor] = useState<ICodeEditor | null>(null);
   const editorFontSize = useUiStore((state) => state.editorFontSize);
+  const shouldIgnoreTrimWhitespace = useUiStore((state) => state.shouldIgnoreTrimWhitespace);
   const [draft, setDraft] = useState<Draft | null>(null);
   const isDiffMode = viewMode !== 'file';
   /** file モードで表示している側 (deleted ファイルは original) */
@@ -181,7 +182,7 @@ export function DiffView({
         renderSideBySide: viewMode === 'split',
         hideUnchangedRegions: { enabled: true, contextLineCount: 5 },
         diffAlgorithm: 'advanced',
-        ignoreTrimWhitespace: false,
+        ignoreTrimWhitespace: shouldIgnoreTrimWhitespace,
         maxComputationTime: 5000,
         originalEditable: false,
         renderOverviewRuler: true,
@@ -201,6 +202,10 @@ export function DiffView({
   useEffect(() => {
     diffEditorRef.current?.updateOptions({ renderSideBySide: viewMode === 'split' });
   }, [viewMode]);
+
+  useEffect(() => {
+    diffEditorRef.current?.updateOptions({ ignoreTrimWhitespace: shouldIgnoreTrimWhitespace });
+  }, [shouldIgnoreTrimWhitespace]);
 
   // 設定の文字サイズを反映する (エディタ生成直後にも走るよう、生成結果を依存に入れている)
   useEffect(() => {

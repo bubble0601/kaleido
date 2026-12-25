@@ -8,10 +8,11 @@ import {
   type ThemePreference,
 } from '../state/store';
 
-type Section = 'appearance' | 'about';
+type Section = 'appearance' | 'diff' | 'about';
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: 'appearance', label: 'Appearance' },
+  { id: 'diff', label: 'Diff' },
   { id: 'about', label: 'About' },
 ];
 
@@ -88,7 +89,9 @@ export function SettingsDialog() {
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            {section === 'appearance' ? <AppearanceSection /> : <AboutSection />}
+            {section === 'appearance' && <AppearanceSection />}
+            {section === 'diff' && <DiffSection />}
+            {section === 'about' && <AboutSection />}
           </div>
         </div>
       </div>
@@ -147,6 +150,28 @@ function AppearanceSection() {
           sizes={PREVIEW_FONT_SIZES}
           value={previewFontSize}
           onChange={setPreviewFontSize}
+        />
+      </SettingRow>
+    </section>
+  );
+}
+
+function DiffSection() {
+  const shouldIgnoreTrimWhitespace = useUiStore((state) => state.shouldIgnoreTrimWhitespace);
+  const setShouldIgnoreTrimWhitespace = useUiStore((state) => state.setShouldIgnoreTrimWhitespace);
+  return (
+    <section className="flex flex-col gap-5">
+      <SettingRow
+        id="ignore-trim-whitespace-checkbox"
+        label="Ignore whitespace"
+        note="行頭・行末の空白だけの変更 (インデントの付け直しなど) を差分として扱いません。行の途中の空白の変更は表示します。"
+      >
+        <input
+          id="ignore-trim-whitespace-checkbox"
+          type="checkbox"
+          className="size-4"
+          checked={shouldIgnoreTrimWhitespace}
+          onChange={(e) => setShouldIgnoreTrimWhitespace(e.target.checked)}
         />
       </SettingRow>
     </section>

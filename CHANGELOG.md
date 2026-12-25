@@ -2,6 +2,10 @@
 
 ## 0.6.0 (2026-12-20)
 
+### Added
+
+- 設定ダイアログの Diff に「Ignore whitespace」を追加した。既定で ON にし、行頭・行末の空白だけの変更 (インデントの付け直しなど) を差分として扱わない
+
 ### Changed
 
 - 範囲セレクタの各一覧の末尾に `Show more` を置き、Recent commits は 20 件ずつ、Pull requests・Branches は 10 件ずつ見せるようにした。あわせて件数の設定 (`maxRecentCommits` / `KALEIDO_MAX_RECENT_COMMITS`) をなくした

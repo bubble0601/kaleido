@@ -74,6 +74,12 @@ function getInitialFontSize(key: string, sizes: number[], fallback: number): num
   return sizes.includes(stored) ? stored : fallback;
 }
 
+const IGNORE_TRIM_WHITESPACE_STORAGE_KEY = 'kaleido-ignore-trim-whitespace';
+
+function getInitialShouldIgnoreTrimWhitespace(): boolean {
+  return localStorage.getItem(IGNORE_TRIM_WHITESPACE_STORAGE_KEY) !== 'false';
+}
+
 const THEME_STORAGE_KEY = 'kaleido-theme';
 
 export const SYSTEM_DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -114,6 +120,8 @@ interface UiState {
   editorFontSize: number;
   /** Markdown プレビュー本文の文字サイズ (px) */
   previewFontSize: number;
+  /** diff で行頭・行末の空白だけの変更を無視するか */
+  shouldIgnoreTrimWhitespace: boolean;
   /** 設定として保持している値 */
   themePreference: ThemePreference;
   /** 実際に適用する配色 (system のときは OS の設定から解決したもの) */
@@ -134,6 +142,7 @@ interface UiState {
   setViewMode: (mode: ViewMode) => void;
   setEditorFontSize: (size: number) => void;
   setPreviewFontSize: (size: number) => void;
+  setShouldIgnoreTrimWhitespace: (shouldIgnore: boolean) => void;
   setThemePreference: (preference: ThemePreference) => void;
   /** OS 側の配色が変わったときに呼ぶ (system のときだけ効く) */
   syncSystemTheme: () => void;
@@ -165,6 +174,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     PREVIEW_FONT_SIZES,
     DEFAULT_PREVIEW_FONT_SIZE,
   ),
+  shouldIgnoreTrimWhitespace: getInitialShouldIgnoreTrimWhitespace(),
   themePreference: initialThemePreference,
   theme: resolveTheme(initialThemePreference),
   isSettingsOpen: false,
@@ -203,6 +213,10 @@ export const useUiStore = create<UiState>((set, get) => ({
   setPreviewFontSize: (previewFontSize) => {
     localStorage.setItem(PREVIEW_FONT_SIZE_STORAGE_KEY, String(previewFontSize));
     set({ previewFontSize });
+  },
+  setShouldIgnoreTrimWhitespace: (shouldIgnoreTrimWhitespace) => {
+    localStorage.setItem(IGNORE_TRIM_WHITESPACE_STORAGE_KEY, String(shouldIgnoreTrimWhitespace));
+    set({ shouldIgnoreTrimWhitespace });
   },
   setThemePreference: (themePreference) => {
     localStorage.setItem(THEME_STORAGE_KEY, themePreference);
